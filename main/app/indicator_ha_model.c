@@ -149,11 +149,11 @@ static int mqtt_msg_handler(const char* p_topic, int topic_len, const char* p_da
     }
 
     size_t key_len = strlen(c_key->string);
-
     switch (ha_type) {
         case 0:  // sensor
         {
             for (int i = 0; i < CONFIG_HA_SENSOR_ENTITY_NUM; i++) {
+                ESP_LOGI(TAG, "MQTT message1: sensor %s", ha_sensor_entities[i].key);
                 if (strncmp(c_key->string, ha_sensor_entities[i].key, key_len) == 0) {
                     cJSON* cjson_item = cJSON_GetObjectItem(root, c_key->string);
                     if (cjson_item != NULL && cJSON_IsString(cjson_item)) {

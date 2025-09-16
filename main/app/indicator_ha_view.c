@@ -149,6 +149,46 @@ static void update_switch_ui(int index, int value) {
 }
 
 
+static void update_sensor_ui(int index, char value[32]) {
+
+    lv_obj_t* target = NULL;
+    lv_obj_t* target2 = NULL;
+    switch (index) {
+        case 0: target = ui_sensor_data_temp_2; target2 = ui_sensor_data_temp_1; break;
+        case 1: target = ui_sensor_data_humi_2; target2 = ui_sensor_data_humi_1; break;
+        case 2: target = ui_sensor_data_tvoc_2; break;
+        case 3: target = ui_sensor_data_co2_2; break;
+        case 4: target = ui_sensor_data_temp_1; break;
+        case 5: target = ui_sensor_data_humi_1; break;
+        default: ESP_LOGW(TAG, "Invalid sensor index: %d", index); return;
+    }
+
+    if (target == NULL) {
+        ESP_LOGW(TAG, "Target object is NULL for index: %d", index);
+        return;
+    }
+
+	ESP_LOGI(TAG, "update_sensor_ui index:%d value: %s", index, value);
+
+	switch (index) {
+		case 0:
+		case 1:
+		case 2:
+		case 3:
+		case 4:
+		case 5:
+		{
+			lv_label_set_text(target, value);
+			if (target2 != NULL){
+			    lv_label_set_text(target2, value);
+			}
+			break;
+		}
+	}
+	lv_event_send(target, LV_EVENT_VALUE_CHANGED, NULL);
+}
+
+
 static void __view_event_handler(void* handler_args, esp_event_base_t base, int32_t id, void* event_data) {
     lv_port_sem_take();
 
@@ -173,6 +213,12 @@ static void __view_event_handler(void* handler_args, esp_event_base_t base, int3
             update_switch_ui(p_data->index, p_data->value);
             break;
         }
+        case VIEW_EVENT_HA_SENSOR: {
+            struct view_data_ha_sensor_data* sensor_data = (struct view_data_ha_sensor_data*)event_data;
+            ESP_LOGI(TAG, "VIEW_EVENT_HA_SENSOR: sensor index:%d value:%s\n", sensor_data->index, sensor_data->value);
+            update_sensor_ui(sensor_data->index, sensor_data->value);
+            break;
+        }
         default:
             ESP_LOGW(TAG, "Unhandled event: %ld", id);
             break;
@@ -182,9 +228,9 @@ static void __view_event_handler(void* handler_args, esp_event_base_t base, int3
 }
 
 int indicator_ha_view_init(void) {
-	// ESP_ERROR_CHECK(esp_event_handler_instance_register_with(view_event_handle, VIEW_EVENT_BASE,
-	// VIEW_EVENT_HA_SENSOR,
-	// 														 __view_event_handler, NULL, NULL));
+
+	ESP_ERROR_CHECK(esp_event_handler_instance_register_with(
+	    view_event_handle, VIEW_EVENT_BASE, VIEW_EVENT_HA_SENSOR, __view_event_handler, NULL, NULL));
 
 	ESP_ERROR_CHECK(esp_event_handler_instance_register_with(
 		view_event_handle, VIEW_EVENT_BASE, VIEW_EVENT_HA_SWITCH_SET, __view_event_handler, NULL, NULL));
